@@ -1,22 +1,22 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import Header from "../common/Header";
-import AnimatedFooter from "../common/AnimatedFooter";
-import Support from "../common/Support";
+import Header from "../elements/Header";
+import AnimatedFooter from "../elements/AnimatedFooter";
+import Support from "../elements/Support";
 import "./style.css";
 import "./login.css";
 import icon from "./icon.png";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function LoginPage() {
+function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [loading, setLoading] = useState(false);
-  const backendUrl = process.env.REACT_APP_BACKEND_URL;
+  const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
   const validateFields = () => {
     let isValid = true;
@@ -40,7 +40,7 @@ function LoginPage() {
     return isValid;
   };
 
-  const onSubmit = async (e) => {
+  const onSubmit = async (e: React.MouseEvent) => {
     e.preventDefault();
     const isValid = validateFields();
     if (!isValid) {
@@ -59,7 +59,7 @@ function LoginPage() {
           email: email,
           password: password,
         }),
-      });      
+      });
 
       if (response.ok) {
         const data = await response.json();
@@ -69,11 +69,11 @@ function LoginPage() {
             languages: { known_language, desired_language },
           },
         } = data;
-        sessionStorage.setItem("isAuthenticated", true);
+        sessionStorage.setItem("isAuthenticated", 'true');
         sessionStorage.setItem("token", data.token);
         sessionStorage.setItem("username", username);
         sessionStorage.setItem("knownLanguage", known_language);
-        sessionStorage.setItem("desiredLanguage", desired_language);        
+        sessionStorage.setItem("desiredLanguage", desired_language);
 
         navigate("/menu");
 
@@ -142,4 +142,4 @@ function LoginPage() {
   );
 }
 
-export default LoginPage;
+export default Login;

@@ -145,7 +145,7 @@ label {
   display: inline-block;
   width: 16px;
   height: 16px;
-  background-color: white; 
+  background-color: white;
   margin-right: 10px;
   border: 1px solid #000000;
   border-radius: 3px;
@@ -168,7 +168,7 @@ input[type="checkbox"]:checked + .checkmark::before {
 }
 .support-link {
   color: #262A7F;
-  text-decoration: none; 
+  text-decoration: none;
   position: absolute;
   bottom: 0;
   right: 0;

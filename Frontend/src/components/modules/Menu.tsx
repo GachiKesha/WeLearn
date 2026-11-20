@@ -1,8 +1,8 @@
-import React, { useEffect, useRef } from "react";
-import Header from "../common/Header";
-import AnimatedFooter from "../common/AnimatedFooter";
-import Support from "../common/Support";
-import Settings from "../common/Settings";
+import { useEffect, useRef } from "react";
+import Header from "../elements/Header";
+import AnimatedFooter from "../elements/AnimatedFooter";
+import Support from "../elements/Support";
+import Settings from "../elements/Settings";
 import "./style.css";
 import "./menu.css";
 import { useNavigate } from "react-router-dom";
@@ -13,14 +13,14 @@ import logout from "./logout.png";
 
 function MenuPage() {
   const navigate = useNavigate();
-  const localVideoRef = useRef();
-  const username = sessionStorage.getItem("username"); 
+  const localVideoRef = useRef<HTMLVideoElement>(null);
+  const username = sessionStorage.getItem("username");
 
   const onStart = () => {
     navigate("/videocall");
   };
 
-  const onLogout = (e) => {
+  const onLogout = (e: React.MouseEvent) => {
     e.preventDefault();
     sessionStorage.removeItem("username");
     sessionStorage.removeItem("desiredLanguage");
@@ -30,26 +30,31 @@ function MenuPage() {
     navigate("/");
   };
 
-  const getVideo = async () => {
-    try {
-      const localStream = await navigator.mediaDevices.getUserMedia({
-        video: true,
-        audio: true,
-      });
-      localVideoRef.current.srcObject = localStream;
-
-    } catch (error) {
-      console.error("Error accessing media devices:", error);
-    }
-  };
-  
   useEffect(() => {
+    const videoElement = localVideoRef.current;
+    let localStream: MediaStream | null = null;
+
+    async function getVideo() {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: true,
+        });
+        if (videoElement) {
+          videoElement.srcObject = localStream;
+        }
+      } catch (error) {
+        console.error("Error accessing media devices:", error);
+      }
+    }
+
     getVideo();
 
     return () => {
-      if (localVideoRef.current && localVideoRef.current.srcObject) {
-        const tracks = localVideoRef.current.srcObject.getTracks();
-        tracks.forEach(track => track.stop());
+      localStream?.getTracks().forEach((track) => track.stop());
+
+      if (videoElement) {
+        videoElement.srcObject = null;
       }
     };
   }, []);
@@ -74,7 +79,8 @@ function MenuPage() {
           href="#"
           className="logout1 styled-button"
           onClick={onLogout}
-          title="Click to Logout">
+          title="Click to Logout"
+        >
           <img src={logout} alt="Logout" />
         </a>
       </div>
@@ -98,7 +104,7 @@ function MenuPage() {
             <img src={logo2} alt="logo2" />
           </div>
         </div>
-      </div >
+      </div>
     </div>
   );
 }

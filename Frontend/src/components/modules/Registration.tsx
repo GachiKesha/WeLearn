@@ -1,11 +1,13 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Header from "../common/Header";
-import AnimatedFooter from "../common/AnimatedFooter";
-import Support from "../common/Support";
+import Header from "../elements/Header";
+import AnimatedFooter from "../elements/AnimatedFooter";
+import Support from "../elements/Support";
 import "./style.css";
 import "./registr.css";
 import icon from "./icon.png";
+
+const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
 function RegistrationPage() {
   const navigate = useNavigate();
@@ -21,7 +23,6 @@ function RegistrationPage() {
   const [emailError, setEmailError] = useState("");
   const [languageError, setLanguageError] = useState("");
   const [loading, setLoading] = useState(false);
-  const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
   const validateForm = () => {
     let isValid = true;
@@ -68,28 +69,30 @@ function RegistrationPage() {
     return isValid;
   };
 
-  const handleNameChange = (e) => {
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setName(e.target.value);
     if (e.target.value.trim() !== "") {
       setNameError("");
     }
   };
 
-  const handlePasswordChange = (e) => {
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setPassword(e.target.value);
     if (e.target.value.trim() !== "") {
       setPasswordError("");
     }
   };
 
-  const handleRepeatPasswordChange = (e) => {
+  const handleRepeatPasswordChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     setRepeatPassword(e.target.value);
     if (e.target.value.trim() !== "") {
       setRepeatPasswordError("");
     }
   };
 
-  const handleEmailChange = (e) => {
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputValue = e.target.value.trim();
     setEmail(inputValue);
 
@@ -103,14 +106,18 @@ function RegistrationPage() {
     }
   };
 
-  const handleMainLanguageChange = (e) => {
+  const handleMainLanguageChange = (
+    e: React.ChangeEvent<HTMLSelectElement>,
+  ) => {
     setMainLanguage(e.target.value);
     if (e.target.value.trim() !== "") {
       setLanguageError("");
     }
   };
 
-  const handleDesiredLanguageChange = (e) => {
+  const handleDesiredLanguageChange = (
+    e: React.ChangeEvent<HTMLSelectElement>,
+  ) => {
     setDesiredLanguage(e.target.value);
     if (e.target.value.trim() !== "") {
       setLanguageError("");
@@ -137,7 +144,7 @@ function RegistrationPage() {
           }),
         });
 
-        if (response.ok) {          
+        if (response.ok) {
           const {
             user: {
               username,
@@ -145,19 +152,19 @@ function RegistrationPage() {
             },
             token,
           } = await response.json();
-          
-          sessionStorage.setItem("isAuthenticated", true);
+
+          sessionStorage.setItem("isAuthenticated", "true");
           sessionStorage.setItem("token", token);
           sessionStorage.setItem("username", username);
           sessionStorage.setItem("knownLanguage", known_language);
-          sessionStorage.setItem("desiredLanguage", desired_language);          
+          sessionStorage.setItem("desiredLanguage", desired_language);
 
           navigate("/menu");
         } else {
           const errorData = await response.json();
           console.error(
             "Registration failed. Please check the form for errors.",
-            errorData
+            errorData,
           );
           if (errorData.username) {
             setNameError(errorData.username);
@@ -168,7 +175,7 @@ function RegistrationPage() {
       } catch (error) {
         console.error(
           "An error occurred while processing the registration.",
-          error
+          error,
         );
       } finally {
         setLoading(false);
@@ -249,7 +256,7 @@ function RegistrationPage() {
 
             <div className="link1">
               <button type="submit" className="confirm" onClick={handleSubmit}>
-                {loading ? "loading...": "Confirm"}
+                {loading ? "loading..." : "Confirm"}
               </button>
             </div>
           </div>

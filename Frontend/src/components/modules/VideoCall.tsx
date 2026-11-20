@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./VideoCallPage.module.css";
 import Peer from "peerjs";
-import Header from "../common/Header";
-import AnimatedFooter from "../common/AnimatedFooter";
-import Support from "../common/Support";
+import type { DataConnection, MediaConnection } from "peerjs";
+import Header from "../elements/Header";
+import AnimatedFooter from "../elements/AnimatedFooter";
+import Support from "../elements/Support";
 import cameraOn from "./cameraOn.png";
 import cameraOff from "./cameraOff.png";
 import next from "./next.png";
@@ -14,6 +15,8 @@ import user1Image from "./user1.png";
 import user2Image from "./user2.png";
 import { useNavigate } from "react-router-dom";
 
+const backendUrl = import.meta.env.VITE_BACKEND_URL;
+
 function VideoCallPage() {
   const [MuteMicrophone, setMuteMicrophone] = useState(false);
   const [CameraOff, setCameraOff] = useState(true);
@@ -21,43 +24,50 @@ function VideoCallPage() {
 
   const [oppUsername, setTargetUsername] = useState("");
 
-  const [peerId, setPeerId] = useState(null);
   const [targetPeerId, setTargetPeerId] = useState("");
   const [isConnected, setIsConnected] = useState(false);
 
-  const localVideoRef = useRef(null);
-  const remoteVideoRef = useRef(null);
-  const peer = useRef(null);
+  const localVideoRef = useRef<HTMLVideoElement>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement>(null);
+  const peerRef = useRef<Peer | null>(null);
   const knownLanguage = sessionStorage.getItem("knownLanguage");
   const desiredLanguage = sessionStorage.getItem("desiredLanguage");
   const username = sessionStorage.getItem("username");
-  const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const navigate = useNavigate();
 
   const toggleMicrophone = () => {
     if (localVideoRef.current) {
       setMuteMicrophone((prev) => !prev);
-      const localStream = localVideoRef.current.srcObject;
+      const localStream = localVideoRef.current.srcObject as MediaStream;
       const audioTracks = localStream.getAudioTracks();
-      audioTracks.forEach((track) => {
+      audioTracks.forEach((track: MediaStreamTrack) => {
         track.enabled = !track.enabled;
       });
     }
   };
 
-  const toggleCamera = () => {
+  function toggleCamera() {
     if (localVideoRef.current) {
       setCameraOff((prev) => !prev);
-      const localStream = localVideoRef.current.srcObject;
+      const localStream = localVideoRef.current.srcObject as MediaStream;
       const videoTracks = localStream.getVideoTracks();
-      videoTracks.forEach((track) => {
+      videoTracks.forEach((track: MediaStreamTrack) => {
         track.enabled = !track.enabled;
       });
     }
+  }
+
+  const handlePeerDisconnect = () => {
+    console.log("Peer disconnected");
+    setIsConnected(false);
+    setTargetUsername(null);
+    if (remoteVideoRef.current) {
+      remoteVideoRef.current.srcObject = null;
+    }
   };
 
-  const handleIncomingCall = (call) => {
-    call.answer(localVideoRef.current.srcObject);
+  const handleIncomingCall = useCallback((call: MediaConnection) => {
+    call.answer(localVideoRef.current.srcObject as MediaStream);
     call.on("stream", (remoteStream) => {
       setIsConnected(true);
       remoteVideoRef.current.srcObject = remoteStream;
@@ -69,8 +79,8 @@ function VideoCallPage() {
       setIsConnected(false);
       setTargetUsername(null);
     });
-    peer.current.on("connection", (conn) => {
-      conn.on("data", (data) => {
+    peerRef.current.on("connection", (conn) => {
+      conn.on("data", (data: string) => {
         if (data === "ping") {
           console.log("pong");
           return;
@@ -80,18 +90,9 @@ function VideoCallPage() {
 
       conn.on("close", handlePeerDisconnect);
     });
-  };
+  }, []);
 
-  const handlePeerDisconnect = () => {
-    console.log("Peer disconnected");
-    setIsConnected(false);
-    setTargetUsername(null);
-    if (remoteVideoRef.current) {
-      remoteVideoRef.current.srcObject = null;
-    }
-  };
-
-  const callPeer = () => {
+  const callPeer = useCallback(() => {
     if (!targetPeerId) {
       console.warn("No target peer id.");
       return;
@@ -103,8 +104,8 @@ function VideoCallPage() {
       return;
     }
 
-    const call = peer.current.call(targetPeerId, localStream);
-    const conn = peer.current.connect(targetPeerId);
+    const call = peerRef.current.call(targetPeerId, localStream as MediaStream);
+    const conn = peerRef.current.connect(targetPeerId);
 
     conn.on("open", () => {
       conn.send(username);
@@ -128,18 +129,47 @@ function VideoCallPage() {
       setIsConnected(false);
       setTargetUsername(null);
     });
-  };
+  }, [targetPeerId, username]);
 
-  const initializePeer = async () => {
-    const token = sessionStorage.getItem('token');
+  const fetchInactiveUser = useCallback(async (_delete: boolean) => {
+    const id = peerRef.current.id;
+    if (!id) {
+      console.warn("Peer ID is not available");
+      return;
+    }
+    try {
+      const response = await fetch(`${backendUrl}/ping_peer/${id}/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Token ${sessionStorage.getItem("token")}`,
+        },
+        body: JSON.stringify({ delete: _delete }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      if (response.status === 200) {
+        const data = await response.json();
+        console.log("in call:", data.target_peer_id != null);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }, []);
+
+  const initializePeer = useCallback(async () => {
+    const token = sessionStorage.getItem("token");
     if (!token) {
       console.error("Token is missing");
       return;
     }
 
     try {
-      if (peer.current) {
-        peer.current.destroy();
+      if (peerRef.current) {
+        peerRef.current.destroy();
       }
 
       const localStream = await navigator.mediaDevices.getUserMedia({
@@ -148,9 +178,9 @@ function VideoCallPage() {
       });
       localVideoRef.current.srcObject = localStream;
 
-      peer.current = new Peer();
-      peer.current.on("open", async (id) => {
-        setPeerId(id);
+      peerRef.current = new Peer();
+      const peer = peerRef.current;
+      peer.on("open", async (id) => {
         try {
           const response = await fetch(`${backendUrl}/peer/`, {
             method: "POST",
@@ -177,7 +207,7 @@ function VideoCallPage() {
             setTargetUsername(responseData.username);
           }
           if (response.status === 201) {
-            peer.current.on("call", handleIncomingCall);
+            peerRef.current.on("call", handleIncomingCall);
           }
           setIsUserActive(true);
         } catch (error) {
@@ -185,50 +215,54 @@ function VideoCallPage() {
         }
       });
 
-      peer.current.on("error", (err) => {
+      peer.on("error", (err) => {
         console.error("Peer error:", err);
       });
 
-      peer.current.on("disconnected", () => {
+      peer.on("disconnected", () => {
         console.log("Peer disconnected");
         fetchInactiveUser(true);
         setIsUserActive(false);
-        Object.values(peer.current.connections).forEach((connectionArray) => {
-          connectionArray.forEach((connection) => {
-            console.warn("connection:", connection);
-            connection.close();
-          });
-        });
-        peer.current.destroy();
+        Object.values(peer.connections).forEach(
+          (connectionArray: DataConnection[]) => {
+            connectionArray.forEach((connection) => {
+              console.warn("connection:", connection);
+              connection.close();
+            });
+          },
+        );
+        peer.destroy();
       });
     } catch (error) {
       console.error("Error initializing peer:", error);
     }
-  };
+  }, [fetchInactiveUser, handleIncomingCall, navigate]);
 
   useEffect(() => {
     initializePeer().then(() => console.warn("peer initialized."));
+    const localVideoElement = localVideoRef.current;
+    const remoteVideoElement = remoteVideoRef.current;
 
     return () => {
       fetchInactiveUser(true);
-      if (peer.current) {
-        peer.current.destroy();
+      if (peerRef.current) {
+        peerRef.current.destroy();
       }
 
-      if (localVideoRef.current) {
-        const localStream = localVideoRef.current.srcObject;
+      if (localVideoElement) {
+        const localStream = localVideoElement.srcObject as MediaStream;
         if (localStream) {
           const tracks = localStream.getTracks();
           tracks.forEach((track) => track.stop()); // Зупиняє відео- та аудіотреки
         }
-        localVideoRef.current.srcObject = null;
+        localVideoElement.srcObject = null;
       }
 
-      if (remoteVideoRef.current) {
-        remoteVideoRef.current.srcObject = null;
+      if (remoteVideoElement) {
+        remoteVideoElement.srcObject = null;
       }
     };
-  }, []);
+  }, [fetchInactiveUser, initializePeer]);
 
   useEffect(() => {
     if (targetPeerId) {
@@ -236,51 +270,22 @@ function VideoCallPage() {
     } else {
       console.warn("No target peer id");
     }
-  }, [targetPeerId]);
-
-  const fetchInactiveUser = async (_delete) => {
-    if (!peer.current || !peer.current.id) {
-      console.warn("Peer ID is not available");
-      return;
-    }
-    try {
-      const response = await fetch(
-        `${backendUrl}/ping_peer/${peer.current?.id}/`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Token ${sessionStorage.getItem("token")}`,
-          },
-          body: JSON.stringify({
-            delete: _delete,
-          }),
-        }
-      );
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      if (response.status === 200) {
-        const responseData = await response.json();
-        console.log("in call:", responseData.target_peer_id != null);
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  }, [callPeer, targetPeerId]);
 
   useEffect(() => {
     const checkActivity = setInterval(() => {
       if (isUserActive) {
         fetchInactiveUser(false);
-        Object.values(peer.current.connections).forEach((connectionArray) => {
-          connectionArray.forEach((connection) => {
-            if (connection.open && typeof connection.send === "function") {
-              connection.send("ping");
-              console.log("ping");
-            }
-          });
-        });
+        Object.values(peerRef.current.connections).forEach(
+          (connectionArray: DataConnection[]) => {
+            connectionArray.forEach((connection) => {
+              if (connection.open && typeof connection.send === "function") {
+                connection.send("ping");
+                console.log("ping");
+              }
+            });
+          },
+        );
       } else {
         console.warn("No interval for innactive user");
       }
@@ -289,7 +294,7 @@ function VideoCallPage() {
     return () => {
       clearInterval(checkActivity);
     };
-  }, [isUserActive]);
+  }, [isUserActive, fetchInactiveUser]);
 
   return (
     <div>

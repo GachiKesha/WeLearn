@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSpring, animated } from 'react-spring';
-import styles from './AnimatedFooter.css';
+import './AnimatedFooter.css';
 
 const AnimatedFooter = () => {
   const props = useSpring({
@@ -51,8 +51,8 @@ const AnimatedFooter = () => {
 
 
   return (
-    <animated.div className={`${styles.footer} footer`} style={props}>
-      <div className={`${styles.gooeyAnimations} gooey-animations`} ref={gooeyAnimationsRef}></div>
+    <animated.div className='footer' style={props}>
+      <div className='gooey-animations' ref={gooeyAnimationsRef}></div>
       <svg xmlns="http://www.w3.org/2000/svg" version="1.1">
         <defs>
           <filter id="goo">
