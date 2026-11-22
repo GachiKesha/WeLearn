@@ -1,12 +1,13 @@
 from datetime import timedelta
+
 from django.utils import timezone
-from .models import Peer
-from .serializers import PeerSerializer
-from rest_framework.authtoken.models import Token
 from rest_framework import status
 
+from .models import Peer
+from .serializers import PeerSerializer
 
-class PeerService:            
+
+class PeerService:
     @classmethod
     def find_or_queue_peer(cls, request) -> tuple[dict | str, int]:
         """
@@ -14,20 +15,20 @@ class PeerService:
         """
 
         user = request.user
-        data = request.data      
-           
+        data = request.data
+
         user_peer = Peer.objects.filter(user=user).first()
-                
+
         if not user_peer:  # Create new or update peer
-            peer_serializer = PeerSerializer(data=data)            
-        else:  
-            connected_peer = Peer.objects.filter(target_peer_id=user_peer.peer_id).first() 
+            peer_serializer = PeerSerializer(data=data)
+        else:
+            connected_peer = Peer.objects.filter(target_peer_id=user_peer.peer_id).first()
             if connected_peer:
                 connected_peer.target_peer_id = None
-                connected_peer.save()          
-        
+                connected_peer.save()
+
             peer_serializer = PeerSerializer(instance=user_peer, data=data, partial=True)
-            
+
         target_peer = Peer.objects.filter(
             user__languages__known_language=user.languages.desired_language,
             user__languages__desired_language=user.languages.known_language,
@@ -44,15 +45,15 @@ class PeerService:
         else:
             target_peer_id = None
             return_data = "You are in the queue for a companion..."
-             
+
         if peer_serializer.is_valid():
-            peer_serializer.save(user=user, 
-                                 last_time_pinged=timezone.now(), 
+            peer_serializer.save(user=user,
+                                 last_time_pinged=timezone.now(),
                                  target_peer_id=target_peer_id)
             return return_data, status.HTTP_200_OK if target_peer else status.HTTP_201_CREATED
-        else:            
+        else:
             return peer_serializer.errors, status.HTTP_400_BAD_REQUEST
-      
+
     @classmethod
     def check_disconnected_peers(cls):
         # Get a list of disconnected peers

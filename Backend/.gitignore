@@ -10,6 +10,8 @@ __pycache__/
 # Virtual environment
 venv/
 env/
+.venv
+.python-version
 
 # Development-related
 *.sqlite3
@@ -43,4 +45,8 @@ Pipfile
 logs/
 *.log
 
+# In dev
 **/migrations/
+
+# Ruff
+.ruff_cache

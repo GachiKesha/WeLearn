@@ -1,10 +1,14 @@
+from typing import Any, ClassVar
+
 from rest_framework import serializers
-from .models import User, Languages, Peer
+
+from .models import Languages, Peer, User
+
 
 class LanguagesSerializer(serializers.ModelSerializer):
     class Meta:
         model = Languages
-        fields = ['known_language', 'desired_language']
+        fields: ClassVar = ['known_language', 'desired_language']
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -12,8 +16,8 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'password', 'email', 'languages']
-        extra_kwargs = {'password': {'write_only': True}}
+        fields: ClassVar = ['id', 'username', 'password', 'email', 'languages']
+        extra_kwargs: ClassVar[dict[str, Any]] = {'password': {'write_only': True}}
 
     def create(self, validated_data):
         user = User.objects.create(
@@ -26,8 +30,8 @@ class UserSerializer(serializers.ModelSerializer):
         Languages.objects.create(user=user, **language_data)
 
         return user
-    
-    def update(self, instance, validated_data):        
+
+    def update(self, instance, validated_data):
         instance.username = validated_data.get('username', instance.username)
         instance.email = validated_data.get('email', instance.email)
         if 'password' in validated_data:
@@ -38,12 +42,12 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class PeerSerializer(serializers.ModelSerializer):
-    user = UserSerializer(read_only=True) 
+    user = UserSerializer(read_only=True)
 
     class Meta:
         model = Peer
-        fields = ['id','user', 'peer_id', 'last_time_pinged', 'target_peer_id']
-        read_only_fields = ['user']
+        fields: ClassVar = ['id','user', 'peer_id', 'last_time_pinged', 'target_peer_id']
+        read_only_fields: ClassVar = ['user']
 
     def create(self, validated_data):
         return Peer.objects.create(**validated_data)
@@ -51,8 +55,3 @@ class PeerSerializer(serializers.ModelSerializer):
     def delete(self, instance):
         # Add your custom delete logic here
         return instance.delete()
-
-
-
-
-
