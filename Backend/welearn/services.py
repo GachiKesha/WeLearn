@@ -22,18 +22,24 @@ class PeerService:
         if not user_peer:  # Create new or update peer
             peer_serializer = PeerSerializer(data=data)
         else:
-            connected_peer = Peer.objects.filter(target_peer_id=user_peer.peer_id).first()
+            connected_peer = Peer.objects.filter(
+                target_peer_id=user_peer.peer_id
+            ).first()
             if connected_peer:
-                connected_peer.target_peer_id = None
+                connected_peer.target_peer_id = ""
                 connected_peer.save()
 
-            peer_serializer = PeerSerializer(instance=user_peer, data=data, partial=True)
+            peer_serializer = PeerSerializer(
+                instance=user_peer,
+                data=data,
+                partial=True
+            )
 
         target_peer = Peer.objects.filter(
             user__languages__known_language=user.languages.desired_language,
             user__languages__desired_language=user.languages.known_language,
             last_time_pinged__gte=timezone.now() - timedelta(minutes=1),
-            target_peer_id=None
+            target_peer_id=""
         ).first()
 
         if target_peer:
@@ -43,14 +49,17 @@ class PeerService:
             return_data = PeerSerializer(target_peer).data
             return_data['username'] = target_peer.user.username
         else:
-            target_peer_id = None
+            target_peer_id = ""
             return_data = "You are in the queue for a companion..."
 
         if peer_serializer.is_valid():
             peer_serializer.save(user=user,
                                  last_time_pinged=timezone.now(),
                                  target_peer_id=target_peer_id)
-            return return_data, status.HTTP_200_OK if target_peer else status.HTTP_201_CREATED
+            return (
+                return_data,
+                status.HTTP_200_OK if target_peer else status.HTTP_201_CREATED,
+            )
         else:
             return peer_serializer.errors, status.HTTP_400_BAD_REQUEST
 
@@ -83,7 +92,9 @@ class PeerService:
             peer.delete()
             """
             with connection.cursor() as cursor:
-                cursor.execute("SELECT id, peer_id, user_id, target_peer_id FROM welearn_peer")
+                cursor.execute(
+                    "SELECT id, peer_id, user_id, target_peer_id FROM welearn_peer"
+                )
                 column_names = [description[0] for description in cursor.description]
                 cls.log_to_file(' | '.join(column_names))
                 for row in cursor.fetchall():

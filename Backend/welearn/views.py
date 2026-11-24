@@ -19,8 +19,11 @@ from .services import PeerService
 def login(request):
     user = get_object_or_404(User, email=request.data['email'])
     if not user.check_password(request.data['password']):
-        return Response({"Unable to find email and password"}, status=status.HTTP_401_UNAUTHORIZED)
-    token, created = Token.objects.get_or_create(user=user)
+        return Response(
+            {"Unable to find email and password"},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+    token, _created = Token.objects.get_or_create(user=user)
     serializer = UserSerializer(instance=user)
     return Response({"token": token.key, "user": serializer.data})
 
@@ -53,8 +56,11 @@ def peer(request):
 
 @api_view(['POST'])
 def ping_peer(request, peer_id):
-    result = PeerService.delete_peer(peer_id) if request.data.get('delete') \
+    result = (
+        PeerService.delete_peer(peer_id)
+        if request.data.get('delete')
         else PeerService.ping_peer(peer_id)
+    )
     if result:
         return Response(result[0], status=result[1])
     else:

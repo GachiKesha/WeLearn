@@ -6,7 +6,7 @@ from .models import Languages, Peer, User
 
 
 class LanguagesSerializer(serializers.ModelSerializer):
-    class Meta:
+    class Meta:  # pyright: ignore[reportIncompatibleVariableOverride]
         model = Languages
         fields: ClassVar = ['known_language', 'desired_language']
 
@@ -14,7 +14,7 @@ class LanguagesSerializer(serializers.ModelSerializer):
 class UserSerializer(serializers.ModelSerializer):
     languages = LanguagesSerializer()
 
-    class Meta:
+    class Meta:  # pyright: ignore[reportIncompatibleVariableOverride]
         model = User
         fields: ClassVar = ['id', 'username', 'password', 'email', 'languages']
         extra_kwargs: ClassVar[dict[str, Any]] = {'password': {'write_only': True}}
@@ -44,9 +44,11 @@ class UserSerializer(serializers.ModelSerializer):
 class PeerSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
 
-    class Meta:
+    class Meta:  # pyright: ignore[reportIncompatibleVariableOverride]
         model = Peer
-        fields: ClassVar = ['id','user', 'peer_id', 'last_time_pinged', 'target_peer_id']
+        fields: ClassVar = [
+            'id','user', 'peer_id', 'last_time_pinged', 'target_peer_id', 'in_call'
+        ]
         read_only_fields: ClassVar = ['user']
 
     def create(self, validated_data):
